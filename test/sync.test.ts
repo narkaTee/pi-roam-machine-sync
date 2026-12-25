@@ -129,3 +129,12 @@ test("standard merge abort restores HEAD, and transfer staging is removed after 
     assert.deepEqual(exists, { ok: true, value: false });
   }
 });
+
+test("uses the executable named for each endpoint instead of falling back to PATH", async (t) => {
+  const { local, arm, a, b } = await fixture(t);
+  const absentSource = join(local, "source-git-not-installed");
+  const absentDestination = join(arm, "destination-git-not-installed");
+  await assert.rejects(sync("push", a, b, ctx, { source: absentSource }), /source-git-not-installed/);
+  await assert.rejects(sync("push", a, b, ctx, { destination: absentDestination }), /destination-git-not-installed/);
+  assert.equal((await status(b, ctx)).kind, "empty");
+});

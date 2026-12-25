@@ -5,7 +5,11 @@ import { machineSync } from "./plugin.ts";
 
 export const SWITCHES = ["status", "push", "pull"] as const;
 export const SyncTools = machineSync.thing("tools", toolSwitches(SWITCHES, "Machine Sync"));
-export const Endpoint = obj({ machine: MachineId, folder: str({ min: 1, max: 4096 }) });
+export const Endpoint = obj({
+  machine: MachineId,
+  folder: str({ min: 1, max: 4096 }),
+  gitPath: opt(str({ min: 1, max: 4096 })),
+});
 export type Endpoint = Static<typeof Endpoint>;
 export const Endpoints = obj({ local: Endpoint, remote: Endpoint });
 export const Checkout = obj({

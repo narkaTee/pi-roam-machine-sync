@@ -11,7 +11,7 @@ function absolute(folder: string) {
 export default defineFacet((host, self) => {
   switchesTools(self, SyncTools, {
     description: "Transfer committed Git changes between Pi Roam machines.",
-    instructions: "Use machine thing IDs and absolute checkout paths. Push seeds an existing empty folder or fast-forwards a checkout. Pull merges into local and can report conflicts there. No hosting service is contacted. Resolve or abort an unfinished merge before the next transfer.",
+    instructions: "Use machine thing IDs and absolute checkout paths. Set an endpoint’s optional gitPath to an absolute Git executable path when git is not on PATH. Push seeds an existing empty folder or fast-forwards a checkout. Pull merges into local and can report conflicts there. No hosting service is contacted. Resolve or abort an unfinished merge before the next transfer.",
     names: SWITCHES,
     seed: "Machine Sync",
   });
@@ -20,6 +20,7 @@ export default defineFacet((host, self) => {
     let transferring = false;
     async function open(endpoint: Endpoint, ctx: Context) {
       if (!absolute(endpoint.folder)) throw new Error("Enter an absolute checkout folder path on each machine.");
+      if (endpoint.gitPath !== undefined && !absolute(endpoint.gitPath)) throw new Error("gitPath must be an absolute executable path on its machine.");
       const env = await harness.value?.env(endpoint, ctx);
       if (!env) throw new Error(`No execution environment for ${endpoint.machine}. Check its Work permission, connection, and folder.`);
       return env;
@@ -40,7 +41,13 @@ export default defineFacet((host, self) => {
         transferring = true;
         try {
           const [local, remote] = await endpoints(args, ctx);
-          return answered(await (mode === "push" ? sync(mode, local, remote, ctx) : sync(mode, remote, local, ctx)));
+          const paths = (source: Endpoint, destination: Endpoint) => ({
+            ...(source.gitPath === undefined ? {} : { source: source.gitPath }),
+            ...(destination.gitPath === undefined ? {} : { destination: destination.gitPath }),
+          });
+          return answered(await (mode === "push"
+            ? sync(mode, local, remote, ctx, paths(args.local, args.remote))
+            : sync(mode, remote, local, ctx, paths(args.remote, args.local))));
         } finally { transferring = false; }
       },
     });
@@ -53,7 +60,7 @@ export default defineFacet((host, self) => {
         replay: "safe",
         execute: async (args, _api, ctx) => {
           const [local, remote] = await endpoints(args, ctx);
-          const [localState, remoteState] = await Promise.all([status(local, ctx), status(remote, ctx)]);
+          const [localState, remoteState] = await Promise.all([status(local, ctx, args.local.gitPath), status(remote, ctx, args.remote.gitPath)]);
           return answered({ local: localState, remote: remoteState });
         },
       }), transfer("push"), transfer("pull"),
