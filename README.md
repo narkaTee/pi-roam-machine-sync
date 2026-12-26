@@ -1,17 +1,27 @@
 # Machine Sync
 
-Transfer committed Git changes between machines available to a Pi Roam session. No dependency on Hetzner, shared filesystem, direct machine-to-machine network path, or Git hosting service. Machine Sync uses the session's existing machine connections and Work permissions at both ends.
+Transfer committed Git changes between machines in a Pi Roam session. No shared filesystem, direct network connection, or Git hosting service is needed.
 
-## Start
+## Install
 
-1. Install with `pi-roam plugin install /absolute/path/to/pi-roam-machine-sync`. Machine Sync appears under **Agent tools**. Its tools are switchable per place.
-2. Make two machines available to the session with **Work**. Both need Git 2.36 or newer and a writable temporary directory. On the remote machine create an empty destination folder, or choose the root of an existing checkout of the same repository. Use trusted repositories; Git's local configuration, hooks and filters may run on the machine that owns the checkout.
-3. Ask the agent to push a committed project, e.g. “Use Machine Sync to push my local checkout to the empty build folder on my ARM VM. Don't contact a hosting service.”
-4. Work and commit on the VM. Pull its committed changes into the local checkout. Resolve any conflicts there before pulling from the next VM.
+```sh
+pi-roam plugin install git:github.com/narkaTee/pi-roam-machine-sync
+```
+
+Machine Sync appears under **Agent tools**, where its tools can be switched on or off per place.
+
+## Usage
+
+1. Give the session **Work** access to both machines. Each needs Git 2.36 or newer and a writable temporary directory.
+2. On the remote machine, create an empty destination folder or use the root of an existing checkout of the same repository.
+3. Ask the agent to push the committed local project to the remote folder. Work and commit on the remote machine, then ask the agent to pull its changes back.
+4. If a pull reports conflicts, switch to the local checkout and resolve them before another transfer. Run `git add` and `git merge --continue`, or `git merge --abort`.
+
+For example: “Use Machine Sync to push my local checkout to the empty build folder on my ARM VM.”
 
 ### Agent tools
 
-The `narkatee__pi_roam_machine_sync__sync` code-mode namespace has three sync operations. Each takes the same explicit endpoints:
+Each operation takes local and remote machine thing IDs and absolute checkout paths:
 
 ```js
 const endpoints = {
@@ -24,20 +34,31 @@ const sent = await tools.narkatee__pi_roam_machine_sync__sync__push(endpoints);
 const received = await tools.narkatee__pi_roam_machine_sync__sync__pull(endpoints);
 ```
 
-- **`status`**: inspects branch, commit, dirty state, unfinished Git operations and a bounded list of conflicting paths; no checkout changes.
-- **`push`**: seeds an existing empty remote folder on the `machine-sync` branch, or fast-forwards an existing branch. It refuses divergence rather than overwriting remote work.
-- **`pull`**: imports remote commits and runs a normal Git merge in the current local branch. Returns `updated`, `unchanged`, or `conflicted` with the paths. Inspect and edit conflicts in the local checkout, then use `git add` and `git merge --continue`, or `git merge --abort`. A new transfer refuses an unfinished operation. Pi does not change the agent's working location: choose or switch to the destination before editing conflicts.
+- **`status`** inspects both checkouts without changing them.
+- **`push`** seeds an empty remote folder on the `machine-sync` branch or fast-forwards an existing checkout. It refuses divergent history.
+- **`pull`** merges remote commits into the local branch and reports whether it was updated, unchanged, or has conflicts.
 
-If an endpoint’s Git executable is not on its usual `PATH`, set `gitPath` on that endpoint to its absolute path.
+If Git is not on an endpoint's `PATH`, set that endpoint's `gitPath` to the absolute path of its Git executable.
 
-Both checkouts must be clean for transfers. Make an explicit checkpoint commit if you want to include working changes. Untracked and ignored files, repository configuration, Git credentials, and refs other than the source's HEAD history aren't transported. **Committed history is transported**, including older committed files, so only sync repositories you intend to share with the target machine. Bundles are capped at 256 MiB and relayed in chunks. Submodule repositories and Git LFS payloads are not transferred separately. Git may need an author identity on the destination for a non-fast-forward pull. A transfer never creates a hosting-service remote, force-pushes, or auto-resolves conflicts. Don't run simultaneous Git operations in the same checkout.
+### Transfer limits
+
+- Both checkouts must be clean. Commit working changes before transferring, and do not run simultaneous Git operations in the same checkout.
+- Only the source HEAD's committed history is transferred. This includes older committed files. Untracked and ignored files, other refs, repository configuration, and credentials are not transferred.
+- Bundles are limited to 256 MiB. Submodule repositories and Git LFS payloads are not transferred separately.
+- A pull may need a Git author identity on the destination. Transfers do not create hosting remotes, force-push, or resolve conflicts automatically.
+- Use trusted repositories. Git configuration, hooks, and filters may run on the machine that owns the checkout.
 
 ## Development
 
 ```sh
 npm ci
+npm run format
 npm run check
 npm test
 ```
 
-Tests run real Git against temporary directories through Pi Roam's execution environment. Install Git on the test machine before running them.
+Tests run real Git in temporary directories and require Git on the test machine.
+
+## License
+
+[MIT](LICENSE)

@@ -1,8 +1,8 @@
 {
-  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-  "name": "narkatee.pi-roam-machine-sync",
-  "version": "0.1.0",
-  "title": "Machine Sync",
-  "description": "Move committed Git changes between Pi Roam machines without a Git hosting service.",
-  "requires": ["pi.environments", "pi.harness"]
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "narkatee.pi-roam-machine-sync",
+	"version": "0.1.0",
+	"title": "Machine Sync",
+	"description": "Move committed Git changes between Pi Roam machines without a Git hosting service.",
+	"requires": ["pi.environments", "pi.harness"]
 }
