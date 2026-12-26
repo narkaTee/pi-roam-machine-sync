@@ -4,7 +4,7 @@ import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { machineSync } from "./plugin.ts";
 
 export const SWITCHES = ["status", "push", "pull"] as const;
-export const SyncTools = machineSync.thing("tools", toolSwitches(SWITCHES, "Machine Sync"));
+export const SyncTools = machineSync.thing("sync", toolSwitches(SWITCHES, "Machine Sync"));
 export const Endpoint = obj({
   machine: MachineId,
   folder: str({ min: 1, max: 4096 }),

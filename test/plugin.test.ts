@@ -27,14 +27,14 @@ test("Pi Roam loads the switched agent tools and refuses a machine not held with
     const remote = ids.thing("missing", ThisDevice);
     const harness = await testHarness(server, { plugins: [plugin] }, ctx);
     try {
-      const code = `return await tools.narkatee__pi_roam_machine_sync__tools__status(${JSON.stringify({ local: { machine: local, folder: "/tmp" }, remote: { machine: remote, folder: "/tmp" } })});`;
+      const code = `return await tools.narkatee__pi_roam_machine_sync__sync__status(${JSON.stringify({ local: { machine: local, folder: "/tmp" }, remote: { machine: remote, folder: "/tmp" } })});`;
       harness.respond([
         fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }),
         fauxAssistantMessage([fauxText("The unavailable machine was refused.")]),
       ]);
       assert.equal((await harness.ask("Check sync status.", withAbortSignal(AbortSignal.timeout(12_000), ctx))).status, "done");
       assert.match(harness.results()[0]?.text ?? "", /No execution environment.*Work permission/);
-      assert.match(harness.sections().get("codemode") ?? "", /narkatee__pi_roam_machine_sync__tools/);
+      assert.match(harness.sections().get("codemode") ?? "", /narkatee__pi_roam_machine_sync__sync/);
     } finally { await harness.close(ctx); }
   } finally { await server.close(ctx); }
 });

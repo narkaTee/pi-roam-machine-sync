@@ -11,17 +11,17 @@ Transfer committed Git changes between machines available to a Pi Roam session. 
 
 ### Agent tools
 
-The `narkatee__pi_roam_machine_sync__tools` code-mode namespace has three sync operations. Each takes the same explicit endpoints:
+The `narkatee__pi_roam_machine_sync__sync` code-mode namespace has three sync operations. Each takes the same explicit endpoints:
 
 ```js
 const endpoints = {
   local: { machine: "<local machine thing ID>", folder: "/home/me/src/project" },
   remote: { machine: "<remote machine thing ID>", folder: "/home/piworker/project" },
 };
-const state = await tools.narkatee__pi_roam_machine_sync__tools__status(endpoints);
-const sent = await tools.narkatee__pi_roam_machine_sync__tools__push(endpoints);
+const state = await tools.narkatee__pi_roam_machine_sync__sync__status(endpoints);
+const sent = await tools.narkatee__pi_roam_machine_sync__sync__push(endpoints);
 // Once changes are committed on remote:
-const received = await tools.narkatee__pi_roam_machine_sync__tools__pull(endpoints);
+const received = await tools.narkatee__pi_roam_machine_sync__sync__pull(endpoints);
 ```
 
 - **`status`**: inspects branch, commit, dirty state, unfinished Git operations and a bounded list of conflicting paths; no checkout changes.
